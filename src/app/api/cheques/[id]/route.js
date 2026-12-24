@@ -6,8 +6,13 @@ import { prisma } from "@/libs/prisma";
  */
 export async function GET(request, { params }) {
   try {
+    const chequeId = Number(params.id);
+    if (isNaN(chequeId)) {
+      return NextResponse.json({ error: "ID inválido" }, { status: 400 });
+    }
+
     const cheque = await prisma.cheque.findUnique({
-      where: { id: Number(params.id) },
+      where: { id: chequeId },
     });
 
     if (!cheque) {
@@ -26,8 +31,13 @@ export async function GET(request, { params }) {
  */
 export async function DELETE(request, { params }) {
   try {
+    const chequeId = Number(params.id);
+    if (isNaN(chequeId)) {
+      return NextResponse.json({ error: "ID inválido" }, { status: 400 });
+    }
+
     const chequeEliminado = await prisma.cheque.delete({
-      where: { id: Number(params.id) },
+      where: { id: chequeId },
     });
 
     return NextResponse.json(chequeEliminado);
@@ -42,18 +52,33 @@ export async function DELETE(request, { params }) {
  */
 export async function PUT(request, { params }) {
   try {
-    const chequeId = Number(params.id); // Se obtiene el ID del cheque
-    const data = await request.json(); // Se extraen los datos de la solicitud
+    const chequeId = Number(params.id);
+    if (isNaN(chequeId)) {
+      return NextResponse.json({ error: "ID inválido" }, { status: 400 });
+    }
+
+    const data = await request.json();
+
+    // Validar bandeja
+    if (!["entrada", "salida"].includes(data.bandeja)) {
+      return NextResponse.json({ error: "Bandeja inválida" }, { status: 400 });
+    }
+
+    // Validar monto
+    const montoNumerico = parseFloat(data.amount);
+    if (isNaN(montoNumerico) || montoNumerico <= 0) {
+      return NextResponse.json({ error: "El monto debe ser mayor a 0" }, { status: 400 });
+    }
 
     const updatedCheque = await prisma.cheque.update({
       where: { id: chequeId },
       data: {
         holder: data.holder,
         bankName: data.bankName,
-        amount: parseFloat(data.amount), // Se asegura que el monto sea un número
+        amount: montoNumerico,
         checkNumber: data.checkNumber,
-        date: new Date(data.date), // Se convierte a DateTime para Prisma
-        dueDate: new Date(data.dueDate), // Se convierte a DateTime para Prisma
+        date: new Date(data.date),
+        dueDate: new Date(data.dueDate),
         bandeja: data.bandeja,
       },
     });

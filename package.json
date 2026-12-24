@@ -20,6 +20,9 @@
     "react-dom": "^19.0.0",
     "sqlite3": "^5.1.7"
   },
+  "overrides": {
+    "http-cache-semantics": "4.3.0"
+  },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
     "@types/node": "^20",

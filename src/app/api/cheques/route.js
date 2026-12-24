@@ -44,15 +44,26 @@ export async function POST(request) {
 
     const { holder, date, dueDate, amount, checkNumber, bankName, bandeja } = body;
 
+    // Validar bandeja
+    if (!["entrada", "salida"].includes(bandeja)) {
+      return NextResponse.json({ error: "Bandeja inválida" }, { status: 400 });
+    }
+
+    // Validar monto
+    const montoNumerico = parseFloat(amount);
+    if (isNaN(montoNumerico) || montoNumerico <= 0) {
+      return NextResponse.json({ error: "El monto debe ser mayor a 0" }, { status: 400 });
+    }
+
     const newCheque = await prisma.cheque.create({
       data: {
         holder: holder || "Desconocido",
         date: date ? new Date(date) : new Date(),
         dueDate: dueDate ? new Date(dueDate) : new Date(),
-        amount: amount ? parseFloat(amount) : 0,
+        amount: montoNumerico,
         checkNumber: checkNumber || "Sin número",
         bankName: bankName || "No especificado",
-        bandeja: bandeja || "entrada",
+        bandeja,
       },
     });
 
@@ -66,40 +77,3 @@ export async function POST(request) {
 
 
 
-/**
- * @description Actualiza un cheque existente.
- * @param {Request} request - Objeto de solicitud HTTP con los datos del cheque a actualizar.
- * @returns {NextResponse} JSON con el cheque actualizado o un mensaje de error.
- */
-export async function PUT(request) {
-  try {
-    const { id, holder, date, dueDate, amount, checkNumber, bankName, bandeja } = await request.json();
-
-    // ✅ Asegurar que las fechas se mantengan correctamente sin cambios de zona horaria
-    const fixedDate = new Date(`${date}T00:00:00`); 
-    const fixedDueDate = new Date(`${dueDate}T00:00:00`); 
-
-    const updatedCheque = await prisma.cheque.update({
-      where: { id: Number(id) },
-      data: {
-        holder,
-        date: fixedDate,
-        dueDate: fixedDueDate,
-        amount,
-        checkNumber,
-        bankName,
-        bandeja,
-      },
-    });
-
-    return NextResponse.json({
-      ...updatedCheque,
-      date: updatedCheque.date.toISOString().split("T")[0], // ✅ Convertimos a `YYYY-MM-DD`
-      dueDate: updatedCheque.dueDate.toISOString().split("T")[0], // ✅ Convertimos a `YYYY-MM-DD`
-    });
-
-  } catch (error) {
-    console.error("❌ Error en la API al actualizar un cheque:", error);
-    return NextResponse.json({ error: "Error al actualizar el cheque" }, { status: 500 });
-  }
-}

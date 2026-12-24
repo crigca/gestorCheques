@@ -18,6 +18,7 @@ interface Props {
  */
 export default function EditChequeModal({ cheque, onClose, onSave }: Props) {
   // ✅ Estado local para manejar la edición del cheque
+  const [error, setError] = useState<string | null>(null);
   const [editedCheque, setEditedCheque] = useState<Cheque>(() => ({
     ...cheque,
     date: cheque.date.split("T")[0], // ✅ Convertimos `YYYY-MM-DDTHH:mm:ss.sssZ` a `YYYY-MM-DD`
@@ -45,15 +46,14 @@ export default function EditChequeModal({ cheque, onClose, onSave }: Props) {
       });
 
       if (!res.ok) {
-        alert("❌ Error al actualizar el cheque");
+        setError("No se pudo actualizar el cheque. Intentá de nuevo.");
         return;
       }
 
-      onSave(formattedCheque); // ✅ Actualiza la lista con el cheque editado
-      onClose(); // ✅ Cierra el modal después de editar
-    } catch (error) {
-      console.error("❌ Error en la solicitud:", error);
-      alert("❌ Error inesperado al editar el cheque");
+      onSave(formattedCheque);
+      onClose();
+    } catch {
+      setError("Error inesperado al editar el cheque.");
     }
   };
 
@@ -119,7 +119,10 @@ export default function EditChequeModal({ cheque, onClose, onSave }: Props) {
             className="w-full p-2 border rounded mb-2"
           />
 
-          {/* ✅ Botones de acción */}
+          {error && (
+            <p className="text-red-600 text-sm mb-3">{error}</p>
+          )}
+
           <div className="flex justify-end gap-2 mt-4">
             <button
               type="submit"
